@@ -158,7 +158,7 @@ def sync(api):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
     git("--literal-pathspecs", "add", "--", *sorted(files))
-    git("commit", "-m", "Fix arm64 validation when packaging the unsigned IPA")
+    git("commit", "-m", "Fix IPA packaging and preserve exact R8 payload bytes")
     state["commit"] = git("rev-parse", "HEAD")
     git("push", "origin", "HEAD:refs/heads/" + state["branch"])
     state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
@@ -225,9 +225,36 @@ def download(api):
     raise RuntimeError("Expected workflow artifact is not available")
 
 
+def diagnose(api):
+    import io
+    import hashlib
+    import plistlib
+    run = latest_run(api)
+    artifacts = api.call("GET", f'/repos/{REPO}/actions/runs/{run["id"]}/artifacts')["artifacts"]
+    for artifact in artifacts:
+        if artifact["name"] != "ipavitvang-R8-folder-access":
+            continue
+        content = api.call("GET", f'/repos/{REPO}/actions/artifacts/{artifact["id"]}/zip', raw=True)
+        (ROOT / f'build/diagnostic-{run["id"]}.zip').write_bytes(content)
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            for name in archive.namelist():
+                if name.endswith("xcodebuild.log"):
+                    log = archive.read(name).decode("utf-8", errors="replace")
+                    print("\n".join(line for line in log.splitlines() if "VitvangR8" in line))
+                if name.endswith(".ipa"):
+                    with zipfile.ZipFile(io.BytesIO(archive.read(name))) as ipa:
+                        raw = ipa.read("Payload/ipavitvang.app/VitvangR8.payload")
+                    source = (ROOT / "ThreeOneOSFive/Vitvang/VitvangR8.payload").read_bytes()
+                    before, after = plistlib.loads(source), plistlib.loads(raw)
+                    print(json.dumps({"source_bytes": len(source), "ipa_bytes": len(raw),
+                        "source_hash": hashlib.sha256(source).hexdigest(), "ipa_hash": hashlib.sha256(raw).hexdigest(),
+                        "equivalent_plist": before == after,
+                        "all_seven_payload_bytes_identical": all(a["replacementData"] == b["replacementData"] for a, b in zip(before["rules"], after["rules"]))}))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["inspect", "upload", "sync", "status", "logs", "download"])
+    parser.add_argument("action", choices=["inspect", "upload", "sync", "status", "logs", "download", "diagnose"])
     args = parser.parse_args()
     api = GitHub()
     if args.action == "inspect": print(json.dumps(inspect(api)))
@@ -235,6 +262,7 @@ def main():
     elif args.action == "status": status(api)
     elif args.action == "sync": sync(api)
     elif args.action == "logs": logs(api)
+    elif args.action == "diagnose": diagnose(api)
     else: download(api)
 
 

@@ -23,10 +23,11 @@ def main() -> None:
         objects += [f'{ref} = {{isa = PBXFileReference; lastKnownFileType = {kind}; path = "{relative}"; sourceTree = SOURCE_ROOT; }};',
                     f'{build} = {{isa = PBXBuildFile; fileRef = {ref}; }};']
         refs.append(ref)
-        (sources if path.suffix == ".swift" else resources).append(build)
+        if path.suffix == ".swift":
+            sources.append(build)
     ids = {name: identifier("ipavitvang:" + name) for name in [
         "project", "group", "products", "app", "target", "sources", "resources", "frameworks",
-        "projectconfig", "targetconfig", "pdebug", "prelease", "tdebug", "trelease"]}
+        "projectconfig", "targetconfig", "pdebug", "prelease", "tdebug", "trelease", "payload"]}
     def add(name, fields):
         objects.append(f'{ids[name]} = {{{fields}}};')
     add("app", 'isa = PBXFileReference; explicitFileType = wrapper.application; path = ipavitvang.app; sourceTree = BUILT_PRODUCTS_DIR;')
@@ -34,6 +35,15 @@ def main() -> None:
     add("group", f'isa = PBXGroup; children = ({",".join(refs + [ids["products"]])},); sourceTree = "<group>";')
     for name, phase, buildfiles in [("sources", "PBXSourcesBuildPhase", sources), ("resources", "PBXResourcesBuildPhase", resources), ("frameworks", "PBXFrameworksBuildPhase", [])]:
         add(name, f'isa = {phase}; buildActionMask = 2147483647; files = ({",".join(buildfiles)}); runOnlyForDeploymentPostprocessing = 0;')
+    # Xcode sniffs this binary plist even with a custom extension and rewrites
+    # metadata through CopyPlistFile. Copy it verbatim in both CI and Xcode Run.
+    source_payload = '$(SRCROOT)/ThreeOneOSFive/Vitvang/VitvangR8.payload'
+    output_payload = '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/VitvangR8.payload'
+    shell = 'set -eu\nmkdir -p "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"\ncp -p "$SRCROOT/ThreeOneOSFive/Vitvang/VitvangR8.payload" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/VitvangR8.payload"\n'
+    add("payload", f'''isa = PBXShellScriptBuildPhase; buildActionMask = 2147483647;
+        files = (); inputPaths = ("{source_payload}",); outputPaths = ("{output_payload}",);
+        name = "Copy original R8 payload"; runOnlyForDeploymentPostprocessing = 0;
+        shellPath = /bin/sh; shellScript = {json.dumps(shell)};''')
     project_settings = 'CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0;'
     target_settings = '''CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO;
         INFOPLIST_FILE = ThreeOneOSFive/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.vitduck.ipavitvang;
@@ -48,7 +58,7 @@ def main() -> None:
     add("target", f'''isa = PBXNativeTarget; name = ipavitvang; productName = ipavitvang;
         productReference = {ids["app"]}; productType = "com.apple.product-type.application";
         buildConfigurationList = {ids["targetconfig"]};
-        buildPhases = ({ids["sources"]},{ids["frameworks"]},{ids["resources"]},); buildRules = (); dependencies = ();''')
+        buildPhases = ({ids["sources"]},{ids["frameworks"]},{ids["resources"]},{ids["payload"]},); buildRules = (); dependencies = ();''')
     add("project", f'''isa = PBXProject; buildConfigurationList = {ids["projectconfig"]};
         compatibilityVersion = "Xcode 14.0"; developmentRegion = vi; knownRegions = (vi,en,Base,);
         mainGroup = {ids["group"]}; productRefGroup = {ids["products"]}; projectDirPath = "";

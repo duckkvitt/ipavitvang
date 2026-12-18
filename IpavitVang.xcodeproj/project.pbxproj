@@ -20,8 +20,12 @@ A730A379F6342A8BBCC4E104 = {isa = PBXFileReference; lastKnownFileType = sourceco
 CC4163060053CA4FEF83451A = {isa = PBXGroup; name = Products; children = (66DE36E2B368488672F90D0C,); sourceTree = "<group>";};
 C0A237854078668C7A70C422 = {isa = PBXGroup; children = (5327DECCF2F528D19867EE23,59AEDA9F680928DC8116BA0D,8495D0DD01A83580D6C9EE3A,17A7D8240AE080D7A085F546,DC0109F1E27601EAD789A3A7,EB4A5A397240E78F9AA2043E,A730A379F6342A8BBCC4E104,69A56EE2270B61EC8F2EC2BD,CC4163060053CA4FEF83451A,); sourceTree = "<group>";};
 EC9B49546CEE0B9B91C2AFAA = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (F4F27D75DA6AD83A0BA1EA66,E1A59A9A29D247838EBA3CA3,69896F88B006EFD3406C6602,D5561C5E1ED72F53F40139C2,B7CD19B1C7C92A8C01538DF4,9ECA0258500BD5A7CDD550B9,3EAA0FCD55BC5152DCDC25E2); runOnlyForDeploymentPostprocessing = 0;};
-33D305AF045D7305AE425C3D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (98DE7FACB3F4EC35BC9C30CE); runOnlyForDeploymentPostprocessing = 0;};
+33D305AF045D7305AE425C3D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
 7C954A34CFAFD6A4C056DBBB = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+7C4958CF0E635E9DE8046BBD = {isa = PBXShellScriptBuildPhase; buildActionMask = 2147483647;
+        files = (); inputPaths = ("$(SRCROOT)/ThreeOneOSFive/Vitvang/VitvangR8.payload",); outputPaths = ("$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/VitvangR8.payload",);
+        name = "Copy original R8 payload"; runOnlyForDeploymentPostprocessing = 0;
+        shellPath = /bin/sh; shellScript = "set -eu\nmkdir -p \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\ncp -p \"$SRCROOT/ThreeOneOSFive/Vitvang/VitvangR8.payload\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/VitvangR8.payload\"\n";};
 8D96F013095F4D5184D5B666 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0;SWIFT_OPTIMIZATION_LEVEL = "-Onone"; DEBUG_INFORMATION_FORMAT = dwarf;};};
 84A9846490B090DD4D10E9A5 = {isa = XCBuildConfiguration; name = Release; buildSettings = {CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0;SWIFT_OPTIMIZATION_LEVEL = "-O"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";};};
 59F2EBE1A0FEB0F431568251 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO;
@@ -37,7 +41,7 @@ B429C563051AEFCD21AE90C7 = {isa = XCConfigurationList; buildConfigurations = (8D
 C1AA9DEAC219F934B7390AFC = {isa = PBXNativeTarget; name = ipavitvang; productName = ipavitvang;
         productReference = 66DE36E2B368488672F90D0C; productType = "com.apple.product-type.application";
         buildConfigurationList = 43CE5BD6A41E85F5F4FE5477;
-        buildPhases = (EC9B49546CEE0B9B91C2AFAA,7C954A34CFAFD6A4C056DBBB,33D305AF045D7305AE425C3D,); buildRules = (); dependencies = ();};
+        buildPhases = (EC9B49546CEE0B9B91C2AFAA,7C954A34CFAFD6A4C056DBBB,33D305AF045D7305AE425C3D,7C4958CF0E635E9DE8046BBD,); buildRules = (); dependencies = ();};
 EE06B99E33F49ACEA9515E8F = {isa = PBXProject; buildConfigurationList = B429C563051AEFCD21AE90C7;
         compatibilityVersion = "Xcode 14.0"; developmentRegion = vi; knownRegions = (vi,en,Base,);
         mainGroup = C0A237854078668C7A70C422; productRefGroup = CC4163060053CA4FEF83451A; projectDirPath = "";

@@ -1,0 +1,18 @@
+{
+  "scope": "iOS user-selected folder patching; no cross-sandbox access",
+  "source_patch": "VitvangR8.3105",
+  "resource_rules": 7,
+  "resource_integrity": "pass",
+  "backend_typescript": "pass",
+  "backend_runtime_tests": {
+    "passed": 17,
+    "failed": 0,
+    "uses_live_database": false
+  },
+  "swift_policy_transaction_tests": "not_run_requires_macOS",
+  "xcode_build": "not_run_requires_macOS_Xcode",
+  "ipa_created": false,
+  "device_tested": false,
+  "backend_deployed": false,
+  "live_backend_modified": false
+}

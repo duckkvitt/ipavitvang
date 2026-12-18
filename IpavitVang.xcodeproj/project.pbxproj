@@ -1,0 +1,45 @@
+// !$*UTF8*$!
+{archiveVersion = 1; classes = {}; objectVersion = 56; objects = {
+5327DECCF2F528D19867EE23 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThreeOneOSFive/App.swift"; sourceTree = SOURCE_ROOT; };
+F4F27D75DA6AD83A0BA1EA66 = {isa = PBXBuildFile; fileRef = 5327DECCF2F528D19867EE23; };
+59AEDA9F680928DC8116BA0D = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThreeOneOSFive/helpers/PatchProjectModels.swift"; sourceTree = SOURCE_ROOT; };
+E1A59A9A29D247838EBA3CA3 = {isa = PBXBuildFile; fileRef = 59AEDA9F680928DC8116BA0D; };
+8495D0DD01A83580D6C9EE3A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThreeOneOSFive/helpers/PatchTransaction.swift"; sourceTree = SOURCE_ROOT; };
+69896F88B006EFD3406C6602 = {isa = PBXBuildFile; fileRef = 8495D0DD01A83580D6C9EE3A; };
+17A7D8240AE080D7A085F546 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThreeOneOSFive/Vitvang/VitvangHomeView.swift"; sourceTree = SOURCE_ROOT; };
+D5561C5E1ED72F53F40139C2 = {isa = PBXBuildFile; fileRef = 17A7D8240AE080D7A085F546; };
+DC0109F1E27601EAD789A3A7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThreeOneOSFive/Vitvang/VitvangPolicy.swift"; sourceTree = SOURCE_ROOT; };
+B7CD19B1C7C92A8C01538DF4 = {isa = PBXBuildFile; fileRef = DC0109F1E27601EAD789A3A7; };
+EB4A5A397240E78F9AA2043E = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThreeOneOSFive/Vitvang/VitvangStore.swift"; sourceTree = SOURCE_ROOT; };
+9ECA0258500BD5A7CDD550B9 = {isa = PBXBuildFile; fileRef = EB4A5A397240E78F9AA2043E; };
+A730A379F6342A8BBCC4E104 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThreeOneOSFive/Vitvang/WebKeyClient.swift"; sourceTree = SOURCE_ROOT; };
+3EAA0FCD55BC5152DCDC25E2 = {isa = PBXBuildFile; fileRef = A730A379F6342A8BBCC4E104; };
+69A56EE2270B61EC8F2EC2BD = {isa = PBXFileReference; lastKnownFileType = file; path = "ThreeOneOSFive/Vitvang/VitvangR8.payload"; sourceTree = SOURCE_ROOT; };
+98DE7FACB3F4EC35BC9C30CE = {isa = PBXBuildFile; fileRef = 69A56EE2270B61EC8F2EC2BD; };
+66DE36E2B368488672F90D0C = {isa = PBXFileReference; explicitFileType = wrapper.application; path = ipavitvang.app; sourceTree = BUILT_PRODUCTS_DIR;};
+CC4163060053CA4FEF83451A = {isa = PBXGroup; name = Products; children = (66DE36E2B368488672F90D0C,); sourceTree = "<group>";};
+C0A237854078668C7A70C422 = {isa = PBXGroup; children = (5327DECCF2F528D19867EE23,59AEDA9F680928DC8116BA0D,8495D0DD01A83580D6C9EE3A,17A7D8240AE080D7A085F546,DC0109F1E27601EAD789A3A7,EB4A5A397240E78F9AA2043E,A730A379F6342A8BBCC4E104,69A56EE2270B61EC8F2EC2BD,CC4163060053CA4FEF83451A,); sourceTree = "<group>";};
+EC9B49546CEE0B9B91C2AFAA = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (F4F27D75DA6AD83A0BA1EA66,E1A59A9A29D247838EBA3CA3,69896F88B006EFD3406C6602,D5561C5E1ED72F53F40139C2,B7CD19B1C7C92A8C01538DF4,9ECA0258500BD5A7CDD550B9,3EAA0FCD55BC5152DCDC25E2); runOnlyForDeploymentPostprocessing = 0;};
+33D305AF045D7305AE425C3D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (98DE7FACB3F4EC35BC9C30CE); runOnlyForDeploymentPostprocessing = 0;};
+7C954A34CFAFD6A4C056DBBB = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+8D96F013095F4D5184D5B666 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0;SWIFT_OPTIMIZATION_LEVEL = "-Onone"; DEBUG_INFORMATION_FORMAT = dwarf;};};
+84A9846490B090DD4D10E9A5 = {isa = XCBuildConfiguration; name = Release; buildSettings = {CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0;SWIFT_OPTIMIZATION_LEVEL = "-O"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";};};
+59F2EBE1A0FEB0F431568251 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO;
+        INFOPLIST_FILE = ThreeOneOSFive/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.vitduck.ipavitvang;
+        PRODUCT_NAME = ipavitvang; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2";
+        SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; ENABLE_PREVIEWS = YES;SWIFT_OPTIMIZATION_LEVEL = "-Onone"; DEBUG_INFORMATION_FORMAT = dwarf;};};
+9CC59290E71AFC37C523B995 = {isa = XCBuildConfiguration; name = Release; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO;
+        INFOPLIST_FILE = ThreeOneOSFive/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.vitduck.ipavitvang;
+        PRODUCT_NAME = ipavitvang; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2";
+        SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; ENABLE_PREVIEWS = YES;SWIFT_OPTIMIZATION_LEVEL = "-O"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";};};
+B429C563051AEFCD21AE90C7 = {isa = XCConfigurationList; buildConfigurations = (8D96F013095F4D5184D5B666,84A9846490B090DD4D10E9A5,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+43CE5BD6A41E85F5F4FE5477 = {isa = XCConfigurationList; buildConfigurations = (59F2EBE1A0FEB0F431568251,9CC59290E71AFC37C523B995,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+C1AA9DEAC219F934B7390AFC = {isa = PBXNativeTarget; name = ipavitvang; productName = ipavitvang;
+        productReference = 66DE36E2B368488672F90D0C; productType = "com.apple.product-type.application";
+        buildConfigurationList = 43CE5BD6A41E85F5F4FE5477;
+        buildPhases = (EC9B49546CEE0B9B91C2AFAA,7C954A34CFAFD6A4C056DBBB,33D305AF045D7305AE425C3D,); buildRules = (); dependencies = ();};
+EE06B99E33F49ACEA9515E8F = {isa = PBXProject; buildConfigurationList = B429C563051AEFCD21AE90C7;
+        compatibilityVersion = "Xcode 14.0"; developmentRegion = vi; knownRegions = (vi,en,Base,);
+        mainGroup = C0A237854078668C7A70C422; productRefGroup = CC4163060053CA4FEF83451A; projectDirPath = "";
+        projectRoot = ""; targets = (C1AA9DEAC219F934B7390AFC,);};
+}; rootObject = EE06B99E33F49ACEA9515E8F;}

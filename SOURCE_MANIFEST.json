@@ -1,0 +1,62 @@
+{
+  "upstream": "https://github.com/YangJiiii/3105",
+  "upstream_commit": "a72617ed4c764a65d8aac1e91aca95231e72a2cb",
+  "source_patch": "VitvangR8.3105",
+  "source_patch_sha256": "f06a02dd37b464fd9ecc7b99023d43b9c02fe41bcde7b968dc36596d40fd7a55",
+  "bundled_project_sha256": "c8073480d050eb60aaa8dd5a6c78991c35c1c7b3b5756d123bc970f044833ced",
+  "bundle_id": "com.garena.game.kgvn",
+  "resource_version": "1.64.1",
+  "rule_count": 7,
+  "rules": [
+    {
+      "bundleID": "com.garena.game.kgvn",
+      "path": "Documents/Resources/1.64.1/Thanos/HeroSkin_1.bytes",
+      "sha256": "53224b5d3ea31b60ecba6eeecb7d5c039cd59177158f93a1e5eec4709050c256",
+      "bytes": 423368
+    },
+    {
+      "bundleID": "com.garena.game.kgvn",
+      "path": "Documents/Resources/1.64.1/Thanos/HeroSkin_2.bytes",
+      "sha256": "c2271b5b9d3fee8514498d77afb65d822887b77227d6258f45b0441ce3301975",
+      "bytes": 22280
+    },
+    {
+      "bundleID": "com.garena.game.kgvn",
+      "path": "Documents/Resources/1.64.1/Thanos/HeroSkin_4.bytes",
+      "sha256": "e9e63651c42e32cb532ca8831e6f32a920c7bd6945de1515d5c009a56485febb",
+      "bytes": 2216
+    },
+    {
+      "bundleID": "com.garena.game.kgvn",
+      "path": "Documents/Resources/1.64.1/Customization.pkg.bytes",
+      "sha256": "674c6af00e2f4c46bbccc274ef3081e0fc3658de91794447d0b47a014bc058ef",
+      "bytes": 421328
+    },
+    {
+      "bundleID": "com.garena.game.kgvn",
+      "path": "Documents/Resources/1.64.1/HeroInfoLua.pkg.bytes",
+      "sha256": "624d335204c5f92f9753e5da76def3f7cc3c8eec2dd2857b509246f20c91d014",
+      "bytes": 180464
+    },
+    {
+      "bundleID": "com.garena.game.kgvn",
+      "path": "Documents/Resources/1.64.1/PlayerInfoLua.pkg.bytes",
+      "sha256": "908e7a391b55288e69ef014af242d132beeb523c7dc99f9e7458f434d6722cd9",
+      "bytes": 365894
+    },
+    {
+      "bundleID": "com.garena.game.kgvn",
+      "path": "Documents/Resources/1.64.1/GameVip.pkg.bytes",
+      "sha256": "52afd879fff228b9a8a7446a8886058dbb9142d0f93fcbebb78072272f1c9e6d",
+      "bytes": 77481
+    }
+  ],
+  "device_tested": false,
+  "xcode_built": false,
+  "access_mode": "user-selected-security-scoped-folder",
+  "reused_upstream_components": [
+    "PatchProjectModels.swift",
+    "PatchTransaction.swift"
+  ],
+  "backend_deployed": false
+}

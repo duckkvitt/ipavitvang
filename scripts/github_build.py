@@ -12,10 +12,21 @@ from pathlib import Path
 import subprocess
 import urllib.error
 import urllib.request
+from urllib.parse import urlparse
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "duckkvitt/ipavitvang"
+
+
+class SafeRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, msg, headers, new_url):
+        if urlparse(new_url).scheme != "https":
+            raise RuntimeError("Refusing a non-HTTPS download redirect")
+        redirected = super().redirect_request(request, fp, code, msg, headers, new_url)
+        if redirected is not None and urlparse(new_url).hostname != "api.github.com":
+            redirected.remove_header("Authorization")
+        return redirected
 
 
 class GitHub:
@@ -37,7 +48,7 @@ class GitHub:
             "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "ipavitvang-build",
             "Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(request, timeout=60) as response:
+            with urllib.request.build_opener(SafeRedirects()).open(request, timeout=60) as response:
                 content = response.read()
                 return content if raw else (json.loads(content) if content else None)
         except urllib.error.HTTPError as error:
@@ -112,14 +123,119 @@ def status(api):
     print(json.dumps({"branch": state["branch"], "runs": summary}))
 
 
+def latest_run(api):
+    state = json.loads((ROOT / "build/github-build-state.json").read_text(encoding="utf-8"))
+    runs = api.call("GET", f'/repos/{REPO}/actions/runs?head_sha={state["commit"]}&per_page=10')["workflow_runs"]
+    if not runs:
+        raise RuntimeError("No workflow run is available yet")
+    return runs[0]
+
+
+def sync(api):
+    inspect(api)
+    state_path = ROOT / "build/github-build-state.json"
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    checkout = Path(state["checkout"]).resolve()
+    if not checkout.is_relative_to((ROOT / "build/github-upload").resolve()):
+        raise RuntimeError("Unexpected source checkout")
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
+    def git(*arguments):
+        return subprocess.run(["git", "-C", str(checkout), *arguments], check=True, env=env,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True).stdout.strip()
+    if git("rev-parse", "HEAD") != state["commit"] or git("status", "--porcelain"):
+        raise RuntimeError("Build checkout was changed; refusing to overwrite it")
+    subprocess.run(["python", str(ROOT / "scripts/verify_project.py")], check=True, cwd=ROOT)
+    subprocess.run(["python", str(ROOT / "scripts/package_source.py")], check=True, cwd=ROOT)
+    with zipfile.ZipFile(ROOT / "dist/IpavitVang_Source.zip") as archive:
+        files = {name: archive.read(name) for name in archive.namelist()}
+    workflow = files[".github/workflows/build-ipavitvang.yml"].decode("utf-8").replace(
+        "on:\n  workflow_dispatch:\n", "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - 'codex/ipavitvang-build-*'\n")
+    files[".github/workflows/build-ipavitvang.yml"] = workflow.encode("utf-8")
+    for name, content in files.items():
+        path = (checkout / name).resolve()
+        if not path.is_relative_to(checkout):
+            raise RuntimeError("Unexpected source path")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    git("--literal-pathspecs", "add", "--", *sorted(files))
+    git("commit", "-m", "Fix arm64 validation when packaging the unsigned IPA")
+    state["commit"] = git("rev-parse", "HEAD")
+    git("push", "origin", "HEAD:refs/heads/" + state["branch"])
+    state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(state))
+
+
+def logs(api):
+    run = latest_run(api)
+    jobs = api.call("GET", f'/repos/{REPO}/actions/runs/{run["id"]}/jobs')["jobs"]
+    print(json.dumps({"run_id": run["id"], "url": run["html_url"], "jobs": [
+        {"id": job["id"], "name": job["name"], "status": job["status"], "conclusion": job["conclusion"],
+         "steps": [{"name": step["name"], "conclusion": step["conclusion"]} for step in job.get("steps", [])]} for job in jobs]}))
+    for job in jobs:
+        if job["status"] != "completed":
+            continue
+        try:
+            content = api.call("GET", f'/repos/{REPO}/actions/jobs/{job["id"]}/logs', raw=True)
+            text = content.decode("utf-8", errors="replace")
+            (ROOT / f'build/actions-job-{job["id"]}.log').write_text(text, encoding="utf-8")
+            print("\n".join(text.splitlines()[-100:]))
+        except RuntimeError as error:
+            print(str(error))
+        if job.get("check_run_url"):
+            path = urlparse(job["check_run_url"]).path + "/annotations"
+            notes = api.call("GET", path)
+            print(json.dumps({"annotations": [{"message": note["message"], "path": note.get("path")} for note in notes]}))
+
+
+def download(api):
+    run = latest_run(api)
+    if run["conclusion"] != "success":
+        raise RuntimeError("Workflow has not succeeded; not reporting an IPA as built")
+    artifacts = api.call("GET", f'/repos/{REPO}/actions/runs/{run["id"]}/artifacts')["artifacts"]
+    for artifact in artifacts:
+        if artifact["name"] != "ipavitvang-R8-folder-access" or artifact["expired"]:
+            continue
+        content = api.call("GET", f'/repos/{REPO}/actions/artifacts/{artifact["id"]}/zip', raw=True)
+        target = ROOT / "dist/GitHubBuildArtifacts.zip"
+        target.write_bytes(content)
+        destination = ROOT / "build/downloaded-artifacts"
+        destination.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(target) as archive:
+            for name in archive.namelist():
+                path = (destination / name).resolve()
+                if not path.is_relative_to(destination.resolve()):
+                    raise RuntimeError("Unexpected artifact path")
+                if not name.endswith("/"):
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(archive.read(name))
+        from build_ipa import validate_ipa
+        import shutil
+        reports = []
+        for ipa in destination.rglob("*.ipa"):
+            report = validate_ipa(ipa)
+            output = ROOT / "dist" / ipa.name
+            shutil.copyfile(ipa, output)
+            reports.append({**report, "local_path": str(output)})
+        if not reports:
+            raise RuntimeError("Successful workflow artifact does not contain an IPA")
+        result = {"run_id": run["id"], "url": run["html_url"], "reports": reports}
+        (ROOT / "build/github-build-result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(result))
+        return
+    raise RuntimeError("Expected workflow artifact is not available")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["inspect", "upload", "status"])
+    parser.add_argument("action", choices=["inspect", "upload", "sync", "status", "logs", "download"])
     args = parser.parse_args()
     api = GitHub()
     if args.action == "inspect": print(json.dumps(inspect(api)))
     elif args.action == "upload": upload(api)
-    else: status(api)
+    elif args.action == "status": status(api)
+    elif args.action == "sync": sync(api)
+    elif args.action == "logs": logs(api)
+    else: download(api)
 
 
 if __name__ == "__main__":

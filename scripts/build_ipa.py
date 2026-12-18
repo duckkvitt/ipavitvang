@@ -49,7 +49,7 @@ def main() -> None:
             raise SystemExit("Xcode build failed. See build/artifacts/xcodebuild.log; no IPA created.")
         app = products / "ipavitvang.app"
         binary = app / "ipavitvang"
-        subprocess.run(["lipo", "-verify_arch", "arm64", str(binary)], check=True)
+        subprocess.run(["lipo", str(binary), "-verify_arch", "arm64"], check=True)
         payload = Path(temp) / "Payload"
         payload.mkdir()
         subprocess.run(["ditto", str(app), str(payload / app.name)], check=True)

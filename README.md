@@ -1,8 +1,8 @@
-# ipavitvang R8 1.1
+# ipavitvang R8 1.2
 
-App mở thẳng màn hình chọn thư mục. Phần xác minh key do menu VitvangR8 trong game xử lý như bản gốc. Bản 1.1 không đăng nhập WebKey, không gọi API cấp phiên và không cần cài phần tích hợp backend của bản 1.0.
+App mở thẳng màn hình chọn thư mục. Phần xác minh key do menu VitvangR8 trong game xử lý như bản gốc. Bản 1.2 không đăng nhập WebKey, không gọi API cấp phiên và không cần cài phần tích hợp backend của bản 1.0.
 
-1. Chọn thư mục chứa `Resources/1.64.1` qua Tệp trên iOS. Cần có đủ 7 tệp tài nguyên gốc.
+1. Cấp quyền qua Tệp cho thư mục dữ liệu hoặc thư mục cha. App tìm đủ 7 tệp trong `Resources/1.64.1` và nhớ vị trí cho lần mở sau. Nếu có nhiều thư mục con phù hợp, chọn một thư mục trong danh sách.
 2. Đóng ứng dụng đang dùng dữ liệu, chọn **Patch VitvangR8** và xác nhận. Ứng dụng sao lưu trước khi ghi.
 3. Để khôi phục, chọn lại đúng thư mục và bấm **Khôi phục dữ liệu trước khi patch**. Nếu tài nguyên đã thay đổi, ứng dụng sẽ dừng để tránh ghi đè.
 

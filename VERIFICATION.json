@@ -1,9 +1,9 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "access": "selected-folder-only",
   "native_login": false,
+  "device_tested": false,
   "verification_location": "original R8 in game",
   "backend_deployed": false,
-  "device_tested": false,
-  "build_report": "See build_report.json and swift-tests.log from the corresponding GitHub Actions run."
+  "build_report": "See CI run for this build."
 }

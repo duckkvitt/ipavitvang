@@ -161,7 +161,7 @@ def sync(api):
     obsolete = "ThreeOneOSFive/Vitvang/WebKeyClient.swift"
     if obsolete not in files and git("ls-files", "--", obsolete):
         git("rm", "--", obsolete)
-    git("commit", "-m", "Leave key verification to R8 and preserve game sessions during restore")
+    git("commit", "-m", "Detect R8 resource folders within the Files access grant")
     state["commit"] = git("rev-parse", "HEAD")
     git("push", "origin", "HEAD:refs/heads/" + state["branch"])
     state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")

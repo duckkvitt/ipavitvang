@@ -572,6 +572,12 @@ enum PatchTransaction {
             }
     }
 
+    static func matchesFolder(_ folder: URL, receipt: PatchTransactionReceipt) -> Bool {
+        guard let journal = try? activeJournal(for: receipt), !journal.records.isEmpty else { return false }
+        let fingerprint = containerFingerprint(folder)
+        return journal.records.allSatisfy { $0.containerFingerprint == fingerprint }
+    }
+
     private static func activeJournal(for receipt: PatchTransactionReceipt) throws -> Journal {
         let journal = try readJournal(receipt.journalURL)
         guard (minimumSchemaVersion...schemaVersion).contains(journal.schemaVersion),

@@ -23,6 +23,9 @@ struct VitvangHomeView: View {
                 Section("Thư mục tài nguyên") {
                     Label(store.folderName, systemImage: "folder")
                     Button("Chọn thư mục trong Tệp") { chooseFolder = true }
+                    ForEach(store.choices, id: \.self) { path in
+                        Button(path) { Task { await store.choose(path) } }
+                    }
                     if store.applied {
                         Button("Khôi phục dữ liệu trước khi patch", role: .destructive) { confirmRestore = true }
                             .disabled(!store.canRestore)
@@ -41,9 +44,10 @@ struct VitvangHomeView: View {
             .disabled(store.busy)
             .navigationTitle("ipavitvang")
             .navigationBarTitleDisplayMode(.inline)
+            .task { await store.resumeFolder() }
             .fileImporter(isPresented: $chooseFolder, allowedContentTypes: [.folder]) { result in
                 switch result {
-                case .success(let folder): store.selectFolder(folder)
+                case .success(let folder): Task { await store.selectFolder(folder) }
                 case .failure: store.message = "Chưa chọn được thư mục. Mở Tệp và cấp quyền lại."
                 }
             }

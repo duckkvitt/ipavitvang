@@ -81,7 +81,7 @@ def main() -> None:
         "CFBundleDevelopmentRegion": "vi", "CFBundleDisplayName": "ipavitvang",
         "CFBundleExecutable": "$(EXECUTABLE_NAME)", "CFBundleIdentifier": "$(PRODUCT_BUNDLE_IDENTIFIER)",
         "CFBundleInfoDictionaryVersion": "6.0", "CFBundleName": "ipavitvang", "CFBundlePackageType": "APPL",
-        "CFBundleShortVersionString": "1.1.0", "CFBundleVersion": "2", "LSRequiresIPhoneOS": True,
+        "CFBundleShortVersionString": "1.2.0", "CFBundleVersion": "3", "LSRequiresIPhoneOS": True,
         "UIApplicationSceneManifest": {"UIApplicationSupportsMultipleScenes": False}, "UILaunchScreen": {},
         "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
         "UISupportedInterfaceOrientations~ipad": ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"],

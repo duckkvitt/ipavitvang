@@ -36,6 +36,15 @@ struct PolicyTests {
             try manager.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data("ORIGINAL".utf8).write(to: target)
         }
+        expect(try ResourceFolder.find(in: folder, project: project) == [""], "direct selection")
+        expect(try ResourceFolder.find(in: temporary, project: project) == ["selected"], "discover child")
+        let copy = temporary.appendingPathComponent("Archive/Documents")
+        try manager.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try manager.copyItem(at: folder, to: copy)
+        try manager.createSymbolicLink(at: temporary.appendingPathComponent("Link"), withDestinationURL: folder)
+        expect(try ResourceFolder.find(in: temporary, project: project) == ["Archive/Documents", "selected"], "multiple copies and symlink exclusion")
+        expect(try ResourceFolder.find(in: temporary, project: project, saved: "selected") == ["selected"], "remember chosen copy")
+        denied("missing saved folder must not switch copies") { _ = try ResourceFolder.find(in: temporary, project: project, saved: "missing") }
         let resolver: (String) throws -> URL = { _ in folder }
         denied("mid-transaction failure") {
             _ = try PatchTransaction.apply(project: project, backupRoot: backup, containerResolver: resolver,
@@ -49,6 +58,7 @@ struct PolicyTests {
         for rule in project.rules {
             expect(try Data(contentsOf: folder.appendingPathComponent(rule.relativePath)) == rule.replacementData, "applied bytes")
         }
+        expect(try ResourceFolder.find(in: temporary, project: project, restoring: receipt) == ["selected"], "restore to recorded folder")
         denied("double apply must not overwrite backup") { _ = try PatchTransaction.apply(project: project, backupRoot: backup, containerResolver: resolver) }
         expect(!manager.fileExists(atPath: sessionURL.path), "patch does not create game session")
         let current = Data("GAME_OWNED_DATA".utf8)

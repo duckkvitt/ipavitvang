@@ -6,30 +6,35 @@ import SwiftUI
 final class VitvangStore: ObservableObject {
     @Published private(set) var busy = false
     @Published private(set) var applied = false
-    @Published var message = "Chọn thư mục chứa Resources/1.64.1 để patch."
+    @Published var message = "Chọn thư mục chứa dữ liệu Liên Quân trong Tệp để tự tìm tài nguyên."
     private var project: PatchProject?
     @Published private(set) var folderName = "Chưa chọn thư mục"
-    private var selectedFolder: URL?
+    private let bookmarkKey = "ipavitvang.selectedFolder"
+    private var scope: URL?
+    private var selectedPath: String?
+    @Published private(set) var choices: [String] = []
 
     init() {
         do {
             let loaded = try Self.loadProject()
             project = loaded
             applied = latestReceipt(projectID: loaded.id) != nil
-            try loadFolder()
             if applied { message = "Đã có bản sao lưu. Chọn đúng thư mục đã patch để khôi phục." }
         } catch { message = Self.displayError(error) }
     }
 
     func apply() async {
         await run {
-            guard let project = self.project, let folder = self.selectedFolder else {
+            guard let project = self.project, let scope = self.scope, let path = self.selectedPath else {
                 throw VitvangError.denied("Chọn thư mục chứa tài nguyên trước khi patch.")
             }
             let backup = try Self.backupRoot()
             try await Task.detached(priority: .userInitiated) {
-                try Self.withFolder(folder) {
-                    try Self.requireResources(project: project, folder: folder)
+                try Self.withFolder(scope) {
+                    let folder = try ResourceFolder.resolve(in: scope, path: path)
+                    guard ResourceFolder.containsResources(project, in: folder) else {
+                        throw VitvangError.denied("Tài nguyên đã thay đổi. Hãy kiểm tra lại thư mục.")
+                    }
                     _ = try PatchTransaction.apply(project: project, backupRoot: backup,
                                                    containerResolver: { _ in folder })
                 }
@@ -40,12 +45,13 @@ final class VitvangStore: ObservableObject {
 
     func restore() async {
         await run {
-            guard let project = self.project, let folder = self.selectedFolder,
+            guard let project = self.project, let scope = self.scope, let path = self.selectedPath,
                   let receipt = self.latestReceipt(projectID: project.id) else {
                 throw VitvangError.denied("Chọn lại đúng thư mục đã patch để khôi phục bản sao lưu.")
             }
             try await Task.detached(priority: .userInitiated) {
-                try Self.withFolder(folder) {
+                try Self.withFolder(scope) {
+                    let folder = try ResourceFolder.resolve(in: scope, path: path)
                     try PatchTransaction.restore(receipt: receipt,
                         resourcePaths: Set(project.rules.map(\.relativePath)),
                         containerResolver: { _ in folder })
@@ -55,28 +61,59 @@ final class VitvangStore: ObservableObject {
         }
     }
 
-    func selectFolder(_ url: URL) {
-        do {
-            try Self.withFolder(url) {
-                let data = try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
-                UserDefaults.standard.set(data, forKey: "ipavitvang.selectedFolder")
+    func selectFolder(_ url: URL, saved: String? = nil) async {
+        await run {
+            self.scope = nil
+            self.selectedPath = nil
+            self.folderName = "Chưa chọn thư mục"
+            self.choices = []
+            guard let project = self.project else { throw PatchPackageError.invalidProject }
+            let receipt = self.latestReceipt(projectID: project.id)
+            let matches = try await Task.detached(priority: .userInitiated) {
+                try Self.withFolder(url) {
+                    try ResourceFolder.find(in: url, project: project, saved: saved, restoring: receipt)
+                }
+            }.value
+            self.scope = url
+            guard matches.count == 1 else {
+                self.choices = matches
+                self.message = "Có nhiều thư mục chứa tài nguyên. Chọn bản bạn muốn dùng."
+                return
             }
-            selectedFolder = url
-            folderName = url.lastPathComponent
-            message = "Đã chọn thư mục. Cần thư mục chứa Resources/1.64.1 và đủ 7 tệp R8 gốc."
-        } catch { message = Self.displayError(error) }
+            let path = matches[0]
+            self.selectedPath = path
+            self.folderName = path.isEmpty ? url.lastPathComponent : url.lastPathComponent + "/" + path
+            self.message = "Đã chọn thư mục " + self.folderName + "."
+            do {
+                let data = try Self.withFolder(url) {
+                    try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
+                }
+                UserDefaults.standard.set(["bookmark": data, "path": path], forKey: self.bookmarkKey)
+            } catch {
+                UserDefaults.standard.removeObject(forKey: self.bookmarkKey)
+                self.message += " Lần mở sau cần chọn lại trong Tệp."
+            }
+        }
     }
 
-    var canPatch: Bool { project != nil && selectedFolder != nil && !applied }
-    var canRestore: Bool { selectedFolder != nil && applied }
+    func choose(_ path: String) async {
+        guard let scope, choices.contains(path) else { return }
+        await selectFolder(scope, saved: path)
+    }
 
-    private func loadFolder() throws {
-        guard let data = UserDefaults.standard.data(forKey: "ipavitvang.selectedFolder") else { return }
-        var stale = false
-        let url = try URL(resolvingBookmarkData: data, options: .withoutUI, relativeTo: nil, bookmarkDataIsStale: &stale)
-        if stale { UserDefaults.standard.removeObject(forKey: "ipavitvang.selectedFolder"); return }
-        selectedFolder = url
-        folderName = url.lastPathComponent
+    var canPatch: Bool { project != nil && selectedPath != nil && !applied }
+    var canRestore: Bool { selectedPath != nil && applied }
+
+    func resumeFolder() async {
+        guard scope == nil, project != nil else { return }
+        let defaults = UserDefaults.standard
+        let saved = defaults.dictionary(forKey: bookmarkKey)
+        guard let data = (saved?["bookmark"] as? Data) ?? defaults.data(forKey: bookmarkKey) else { return }
+        do {
+            var stale = false
+            let url = try URL(resolvingBookmarkData: data, options: .withoutUI, relativeTo: nil, bookmarkDataIsStale: &stale)
+            await selectFolder(url, saved: saved?["path"] as? String)
+        } catch { message = "Hãy cấp lại quyền cho thư mục Liên Quân trong Tệp." }
     }
 
     private func latestReceipt(projectID: UUID) -> PatchTransactionReceipt? {
@@ -137,13 +174,4 @@ final class VitvangStore: ObservableObject {
         return try VitvangFolderProject.relative(project)
     }
 
-    nonisolated private static func requireResources(project: PatchProject, folder: URL) throws {
-        for rule in project.rules {
-            let url = try PatchPathValidator.resolveContainedTargetURL(relativePath: rule.relativePath, containerRoot: folder)
-            let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-            guard values.isRegularFile == true, values.isSymbolicLink != true else {
-                throw VitvangError.denied("Thư mục phải chứa đủ tệp tài nguyên gốc 1.64.1, không dùng liên kết tệp.")
-            }
-        }
-    }
 }

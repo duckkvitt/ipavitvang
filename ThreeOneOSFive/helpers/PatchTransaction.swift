@@ -353,19 +353,28 @@ enum PatchTransaction {
     static func restore(
         receipt: PatchTransactionReceipt,
         allowChangedTargets: Bool = false,
+        resourcePaths: Set<String>? = nil,
         containerResolver: (String) throws -> URL,
         beforeWrite: ((Int) throws -> Void)? = nil,
         fileManager: FileManager = .default
     ) throws {
         do {
             var journal = try activeJournal(for: receipt)
+            // Older receipts may include a session file owned by the game.
+            // Filter before reading, hashing or snapshotting any target.
+            let records = journal.records.filter { resourcePaths?.contains($0.relativePath) ?? true }
+            if let resourcePaths {
+                guard !resourcePaths.isEmpty, Set(records.map(\.relativePath)) == resourcePaths else {
+                    throw PatchPackageError.restoreFailed
+                }
+            }
             let transactionDirectory = receipt.journalURL.deletingLastPathComponent()
             let roots = try resolvedRoots(
                 journal: journal,
                 containerResolver: containerResolver
             )
             let resolved = try resolvedRecords(
-                journal.records,
+                records,
                 transactionDirectory: transactionDirectory,
                 roots: roots,
                 allowMissingParents: journal.status == .prepared,

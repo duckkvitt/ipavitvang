@@ -29,12 +29,13 @@ def verify() -> dict:
     assert "com.apple.mobile.MobileHouseArrest" not in config
     for source in (ROOT / "ThreeOneOSFive").rglob("*.swift"):
         text = source.read_text(encoding="utf-8")
+        assert not any(marker in text for marker in ["WebKeyClient", "URLSession", "SecureField(", "wk_user_refresh", "vitvang_webkey_session_v2.json"]), source
         assert not any(marker in text for marker in ["KernelExploit.run", "MCMActivateContainerPath", "DevicePatchService", "sandbox_extension_consume"]), source
         assert not re.search(r'"[^"\n]*[A-Za-z]\?[A-Za-z][^"\n]*"', text), f"Damaged UTF-8: {source}"
     info = plistlib.loads((ROOT / "ThreeOneOSFive/Info.plist").read_bytes())
     assert info["VitvangProjectSHA256"] == manifest["bundled_project_sha256"]
     return {"payload_integrity": "pass", "rules": 7, "access": "selected-folder-only",
-            "project_references": "pass", "xcode_built": False, "device_tested": False}
+            "project_references": "pass", "native_login": False, "device_tested": False}
 
 
 if __name__ == "__main__":

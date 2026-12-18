@@ -52,7 +52,7 @@
     }
   ],
   "device_tested": false,
-  "xcode_built": false,
+  "native_login": false,
   "access_mode": "user-selected-security-scoped-folder",
   "reused_upstream_components": [
     "PatchProjectModels.swift",

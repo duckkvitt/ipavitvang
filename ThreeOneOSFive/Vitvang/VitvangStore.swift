@@ -4,103 +4,37 @@ import SwiftUI
 
 @MainActor
 final class VitvangStore: ObservableObject {
-    @Published private(set) var authorized = false
     @Published private(set) var busy = false
-    @Published private(set) var hasSession = false
     @Published private(set) var applied = false
-    @Published var message = "Mua key Full 10.000đ và đăng nhập để vào ipavitvang."
-    private let client = WebKeyClient()
-    private var leaseUntil: TimeInterval = 0
-    private var foreground = true
+    @Published var message = "Chọn thư mục chứa Resources/1.64.1 để patch."
     private var project: PatchProject?
     @Published private(set) var folderName = "Chưa chọn thư mục"
     private var selectedFolder: URL?
-    private var nextCheck: TimeInterval = 0
 
     init() {
-        do {
-            try client.load()
-            hasSession = client.session.cookies["wk_user_refresh"] != nil
-            if hasSession { message = "Đang có phiên đã lưu. Bấm kiểm tra phiên để tiếp tục." }
-        } catch { message = WebKeyClient.displayError(error) }
         do {
             let loaded = try Self.loadProject()
             project = loaded
             applied = latestReceipt(projectID: loaded.id) != nil
             try loadFolder()
-        } catch { message = WebKeyClient.displayError(error) }
-    }
-
-    func login(_ key: String) async {
-        await run {
-            let lease = try await self.client.login(key: key)
-            self.grant(lease)
-        }
-    }
-
-    func check() async {
-        await run {
-            self.authorized = false
-            let lease = try await self.client.check()
-            self.grant(lease)
-        }
-    }
-
-    func expireIfNeeded() {
-        if authorized && ProcessInfo.processInfo.systemUptime >= leaseUntil { authorized = false }
-    }
-
-    func setForeground(_ active: Bool) {
-        foreground = active
-        if !active { authorized = false; leaseUntil = 0 }
+            if applied { message = "Đã có bản sao lưu. Chọn đúng thư mục đã patch để khôi phục." }
+        } catch { message = Self.displayError(error) }
     }
 
     func apply() async {
         await run {
-            guard self.foreground, self.authorized,
-                  ProcessInfo.processInfo.systemUptime < self.leaseUntil,
-                  var project = self.project, let folder = self.selectedFolder else {
-                throw VitvangError.denied("Cần xác minh key và chọn thư mục được iOS cấp quyền trước khi patch.")
+            guard let project = self.project, let folder = self.selectedFolder else {
+                throw VitvangError.denied("Chọn thư mục chứa tài nguyên trước khi patch.")
             }
-            guard self.latestReceipt(projectID: project.id) == nil else {
-                throw VitvangError.denied("Patch R8 đang hoạt động. Khôi phục trước khi áp dụng lại để giữ bản sao gốc.")
-            }
-            // Preflight before issuing a game session or writing any target.
-            let original = project
-            try await Task.detached(priority: .userInitiated) {
-                try Self.withFolder(folder) { try Self.requireResources(project: original, folder: folder) }
-            }.value
-            let lease = try await self.client.check()
-            self.grant(lease)
-            let game = try await self.client.makeGameSession()
-            let sessionData = try game.validatedGameData()
-            project.rules.append(PatchRule(
-                bundleID: VitvangConfiguration.gameBundleID,
-                relativePath: VitvangConfiguration.gameSessionPath,
-                replacementFilename: "vitvang_webkey_session_v2.json",
-                replacementData: sessionData
-            ))
-            try Task.checkCancellation()
-            guard self.foreground, ProcessInfo.processInfo.systemUptime < self.leaseUntil else {
-                throw VitvangError.denied("Phiên cần kiểm tra lại trước khi patch. Giữ app ở màn hình trước.")
-            }
-            let ready = try VitvangFolderProject.relative(project)
             let backup = try Self.backupRoot()
-            let deadline = self.leaseUntil
-            // Ordinary local 3105 transaction; the resolver is limited to the
-            // directory explicitly selected through the iOS document picker.
-            _ = try await Task.detached(priority: .userInitiated) {
+            try await Task.detached(priority: .userInitiated) {
                 try Self.withFolder(folder) {
-                    try PatchTransaction.apply(project: ready, backupRoot: backup, containerResolver: { _ in folder },
-                                               beforeWrite: { _ in
-                        guard ProcessInfo.processInfo.systemUptime < deadline else {
-                            throw VitvangError.denied("Phiên hết hạn trong lúc ghi. Đã yêu cầu hoàn tác thay đổi.")
-                        }
-                    })
+                    try Self.requireResources(project: project, folder: folder)
+                    _ = try PatchTransaction.apply(project: project, backupRoot: backup,
+                                                   containerResolver: { _ in folder })
                 }
             }.value
-            self.applied = true
-            self.message = "Đã patch VitvangR8 trong thư mục đã chọn. Menu R8 vẫn xác minh key với máy chủ khi sử dụng."
+            self.message = "Đã patch 7 tệp R8 trong thư mục đã chọn."
         }
     }
 
@@ -112,20 +46,12 @@ final class VitvangStore: ObservableObject {
             }
             try await Task.detached(priority: .userInitiated) {
                 try Self.withFolder(folder) {
-                    let resolver: (String) throws -> URL = { _ in folder }
-                    let inspection = try PatchTransaction.inspectRestore(receipt: receipt, containerResolver: resolver)
-                    guard inspection.changedTargets.allSatisfy({
-                        $0.bundleID == VitvangConfiguration.gameBundleID &&
-                        $0.relativePath == "vitvang_webkey_session_v2.json"
-                    }) else {
-                        throw VitvangError.denied("Tệp đã thay đổi sau khi patch. Chưa ghi đè; giữ bản sao lưu để kiểm tra.")
-                    }
-                    try PatchTransaction.restore(receipt: receipt, allowChangedTargets: !inspection.changedTargets.isEmpty,
-                                                 containerResolver: resolver)
+                    try PatchTransaction.restore(receipt: receipt,
+                        resourcePaths: Set(project.rules.map(\.relativePath)),
+                        containerResolver: { _ in folder })
                 }
             }.value
-            self.applied = false
-            self.message = "Đã khôi phục dữ liệu trước khi cài R8 trong thư mục đã chọn."
+            self.message = "Đã khôi phục 7 tệp gốc trong thư mục đã chọn."
         }
     }
 
@@ -138,17 +64,10 @@ final class VitvangStore: ObservableObject {
             selectedFolder = url
             folderName = url.lastPathComponent
             message = "Đã chọn thư mục. Cần thư mục chứa Resources/1.64.1 và đủ 7 tệp R8 gốc."
-        } catch { message = WebKeyClient.displayError(error) }
+        } catch { message = Self.displayError(error) }
     }
 
-    func tick() async {
-        expireIfNeeded()
-        if foreground && authorized && !busy && ProcessInfo.processInfo.systemUptime >= nextCheck {
-            await check()
-        }
-    }
-
-    var canPatch: Bool { selectedFolder != nil && authorized && !applied }
+    var canPatch: Bool { project != nil && selectedFolder != nil && !applied }
     var canRestore: Bool { selectedFolder != nil && applied }
 
     private func loadFolder() throws {
@@ -181,38 +100,29 @@ final class VitvangStore: ObservableObject {
         return try work()
     }
 
-    func logout() async {
-        authorized = false
-        leaseUntil = 0
-        await run {
-            try await self.client.logout()
-            self.hasSession = false
-            self.message = "Đã đăng xuất ipavitvang. Menu trong game vẫn tuân theo trạng thái key trên máy chủ."
-        }
-    }
-
-    private func grant(_ lease: TimeInterval) {
-        leaseUntil = ProcessInfo.processInfo.systemUptime + lease
-        nextCheck = ProcessInfo.processInfo.systemUptime + min(30, max(1, lease - 2))
-        authorized = foreground
-        hasSession = true
-        message = "Key Full hợp lệ. Chọn thư mục được iOS cấp quyền để patch R8."
-    }
-
     private func run(_ operation: () async throws -> Void) async {
         guard !busy else { return }
         busy = true
         defer {
             busy = false
-            hasSession = client.session.cookies["wk_user_refresh"] != nil
-            expireIfNeeded()
+            if let project { applied = latestReceipt(projectID: project.id) != nil }
         }
         do { try await operation() }
-        catch {
-            authorized = false
-            leaseUntil = 0
-            message = WebKeyClient.displayError(error)
+        catch { message = Self.displayError(error) }
+    }
+
+    private static func displayError(_ error: Error) -> String {
+        if let error = error as? VitvangError { return error.localizedDescription }
+        if let patchError = error as? PatchPackageError {
+            switch patchError {
+            case .restoreTargetsChanged:
+                return "Một số tệp đã thay đổi sau khi patch. Đã dừng khôi phục để tránh ghi đè."
+            case .restoreFailed:
+                return "Không thể khôi phục. Hãy chọn lại đúng thư mục đã patch."
+            default: break
+            }
         }
+        return "Kiểm tra quyền truy cập và tải đủ 7 tệp gốc trong Resources/1.64.1 rồi thử lại."
     }
 
     nonisolated private static func loadProject() throws -> PatchProject {
@@ -224,17 +134,11 @@ final class VitvangStore: ObservableObject {
         let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
         guard digest == expected else { throw VitvangError.denied("Dữ liệu VitvangR8 không khớp bản gốc.") }
         let project = try PropertyListDecoder().decode(PatchProject.self, from: bytes)
-        guard project.rules.count == 7,
-              project.allBundleIdentifiers == [VitvangConfiguration.gameBundleID],
-              project.rules.allSatisfy({ $0.relativePath.hasPrefix(VitvangConfiguration.resourceDirectory + "/") }) else {
-            throw VitvangError.denied("Gói patch không đúng bản Liên Quân R8.")
-        }
-        return project
+        return try VitvangFolderProject.relative(project)
     }
 
     nonisolated private static func requireResources(project: PatchProject, folder: URL) throws {
-        let local = try VitvangFolderProject.relative(project)
-        for rule in local.rules {
+        for rule in project.rules {
             let url = try PatchPathValidator.resolveContainedTargetURL(relativePath: rule.relativePath, containerRoot: folder)
             let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
             guard values.isRegularFile == true, values.isSymbolicLink != true else {

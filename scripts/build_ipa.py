@@ -21,6 +21,11 @@ def validate_ipa(ipa: Path) -> dict:
         if info["CFBundleIdentifier"] != "com.vitduck.ipavitvang":
             raise RuntimeError("Unexpected bundle identity")
         binary = archive.read("Payload/ipavitvang.app/" + info["CFBundleExecutable"])
+        if info.get("CFBundleShortVersionString") != "1.1.0":
+            raise RuntimeError("Unexpected IPA version")
+        if any(item in binary for item in (b"WebKeyClient", b"/auth/login", b"/auth/game-session",
+                                           b"/keys/me", b"vitvang_webkey_session_v2.json")):
+            raise RuntimeError("Native login or session handling still present")
         if binary[:4] != bytes.fromhex("cffaedfe"):
             raise RuntimeError("Expected arm64 Mach-O executable")
         project = archive.read("Payload/ipavitvang.app/VitvangR8.payload")
@@ -53,7 +58,7 @@ def main() -> None:
         payload = Path(temp) / "Payload"
         payload.mkdir()
         subprocess.run(["ditto", str(app), str(payload / app.name)], check=True)
-        ipa = artifacts / "ipavitvang_R8_FolderAccess_1.0_chua_ky.ipa"
+        ipa = artifacts / "ipavitvang_R8_FolderAccess_1.1_chua_ky.ipa"
         subprocess.run(["ditto", "-c", "-k", "--keepParent", str(payload), str(ipa)], check=True)
         report = validate_ipa(ipa)
         (artifacts / "build_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

@@ -158,7 +158,10 @@ def sync(api):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
     git("--literal-pathspecs", "add", "--", *sorted(files))
-    git("commit", "-m", "Fix IPA packaging and preserve exact R8 payload bytes")
+    obsolete = "ThreeOneOSFive/Vitvang/WebKeyClient.swift"
+    if obsolete not in files and git("ls-files", "--", obsolete):
+        git("rm", "--", obsolete)
+    git("commit", "-m", "Leave key verification to R8 and preserve game sessions during restore")
     state["commit"] = git("rev-parse", "HEAD")
     git("push", "origin", "HEAD:refs/heads/" + state["branch"])
     state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
@@ -198,7 +201,7 @@ def download(api):
         content = api.call("GET", f'/repos/{REPO}/actions/artifacts/{artifact["id"]}/zip', raw=True)
         target = ROOT / "dist/GitHubBuildArtifacts.zip"
         target.write_bytes(content)
-        destination = ROOT / "build/downloaded-artifacts"
+        destination = ROOT / "build/downloaded-artifacts" / str(run["id"])
         destination.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(target) as archive:
             for name in archive.namelist():

@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - name: Verify original R8 data
         run: python3 scripts/verify_project.py
-      - name: Test key policy and local transaction rollback
+      - name: Test session isolation, local rollback and restore
         run: python3 scripts/test_swift.py
       - name: Build unsigned IPA
         run: python3 scripts/build_ipa.py
